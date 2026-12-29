@@ -152,10 +152,11 @@ function updateTopSites(stats) {
    Weekly summary + trend strip
 ------------------------------*/
 
-function calculateWeeklySummary(dailyStats) {
+function calculateWeeklySummary(dailyStats, range = 7) {
   const daysDesc = Object.entries(dailyStats || {})
+    .filter(([date, stats]) => date && stats)
     .sort((a, b) => b[0].localeCompare(a[0]))
-    .slice(0, 7);
+    .slice(0, range);
 
   let totalScore = 0;
   let totalTime = 0;
@@ -169,8 +170,7 @@ function calculateWeeklySummary(dailyStats) {
 
   daysDesc.forEach(([date, stats]) => {
     const score = calculateFocusScore(stats);
-
-    const time = calculateTotalTime(stats.sites);
+    const time = calculateTotalTime(stats.sites || {});
 
     totalScore += score;
     totalTime += time;
@@ -192,16 +192,12 @@ function calculateWeeklySummary(dailyStats) {
 
     bestDay,
     bestScore,
-
     worstDay,
     worstScore,
 
     weeklyTime: totalTime,
-
     weeklySwitches: totalSwitches,
 
-    // oldest -> newest, for the trend strip (reads
-    // left to right like a strip-chart recording)
     orderedDays: [...daysDesc].reverse().map(([date, stats]) => ({
       date,
       score: calculateFocusScore(stats),
@@ -385,6 +381,8 @@ function updateWeeklySummary(weekly) {
 }
 
 function updateWeeklyDelta(dailyStats) {
+  const range = selectedTrendRange;
+
   const allDaysAsc = Object.entries(dailyStats || {})
     .filter(([date, stats]) => date && stats)
     .sort((a, b) => a[0].localeCompare(b[0]));
@@ -394,8 +392,10 @@ function updateWeeklyDelta(dailyStats) {
 
   if (!element) return;
 
-  if (allDaysAsc.length < 14) {
-    element.textContent = "Need 14 recorded days to compare periods.";
+  const requiredDays = range * 2;
+
+  if (allDaysAsc.length < requiredDays) {
+    element.textContent = `Need ${requiredDays} recorded days to compare periods.`;
 
     if (periodElement) {
       periodElement.textContent = `Currently have ${allDaysAsc.length} recorded day(s).`;
@@ -404,8 +404,8 @@ function updateWeeklyDelta(dailyStats) {
     return;
   }
 
-  const current = allDaysAsc.slice(-7);
-  const previous = allDaysAsc.slice(-14, -7);
+  const current = allDaysAsc.slice(-range);
+  const previous = allDaysAsc.slice(-requiredDays, -range);
 
   const currentAverage = Math.round(
     current.reduce((sum, [, stats]) => sum + calculateFocusScore(stats), 0) /
@@ -419,14 +419,8 @@ function updateWeeklyDelta(dailyStats) {
 
   const delta = currentAverage - previousAverage;
 
-  const currentStart = current[0][0];
-  const currentEnd = current[current.length - 1][0];
-
-  const previousStart = previous[0][0];
-  const previousEnd = previous[previous.length - 1][0];
-
   if (periodElement) {
-    periodElement.textContent = "Compared with the previous 7 recorded days";
+    periodElement.textContent = `Compared with the previous ${range} recorded days`;
   }
 
   if (delta > 0) {
@@ -940,17 +934,22 @@ document.querySelectorAll(".trend-range-btn").forEach((button) => {
       btn.classList.toggle("is-active", btn === button);
     });
 
-    const trendDays = Object.entries(window.currentDailyStats || {})
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .slice(-selectedTrendRange)
-      .map(([date, stats]) => ({
-        date,
-        score: calculateFocusScore(stats),
-      }));
+    const dailyStats = window.currentDailyStats || {};
 
-    renderTrend(trendDays);
+    // Update the summary using the selected range.
+    const selectedSummary = calculateWeeklySummary(
+      dailyStats,
+      selectedTrendRange,
+    );
 
+    updateWeeklySummary(selectedSummary);
+
+    // Update the comparison using the same range.
+    updateWeeklyDelta(dailyStats);
+
+    // Update the selected-period label.
     const label = document.getElementById("trendPeriodLabel");
+
     if (label) {
       label.textContent = `Last ${selectedTrendRange} days`;
     }

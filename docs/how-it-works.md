@@ -132,7 +132,7 @@ baseline using up to the previous seven days of focus scores.
 At least three previous days are required before a baseline is shown. This
 prevents the comparison from being based on too little information.
 
-The dashboard compares today's score with your usual score and shows whether
+The dashboard compares the selected period's average score with your personal baseline and shows whether
 you are:
 
 - Above your usual focus
@@ -199,8 +199,7 @@ Each day is stored as a single small record in `chrome.storage.local`:
 Alongside these sits the in-progress session state — the current hostname and
 when its session started.
 
-The daily records are used to calculate the focus score, 7-day trend, personal
-baseline, and Focus Insight.
+The daily records are used to calculate the focus score, selectable 7-day, 15-day, and 30-day trends, personal baseline, and Focus Insight.
 
 The `maxTabs` value is tracked for informational purposes but is **not currently
 used directly in the focus-score formula**.
